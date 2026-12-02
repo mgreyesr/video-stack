@@ -1,4 +1,4 @@
-"""Selección de encoder de video con fallback: NVENC → Quick Sync → AMF → CPU.
+"""Selección de encoder de video con fallback: NVENC → Quick Sync → AMF → VideoToolbox (Mac) → CPU.
 
 La prueba es FUNCIONAL y por juego completo de args, no por listado: que el
 encoder aparezca en `ffmpeg -encoders` no basta (un driver viejo frente a un
@@ -31,6 +31,9 @@ _CANDIDATES = {
          ["-c:v", "h264_amf", "-quality", "speed", "-rc", "cqp",
           "-qp_i", "30", "-qp_p", "30"],
          []),
+        ("VideoToolbox (Apple)",
+         ["-c:v", "h264_videotoolbox", "-q:v", "55"],
+         ["-hwaccel", "videotoolbox"]),
         ("CPU (libx264)",
          ["-c:v", "libx264", "-preset", "fast", "-crf", "26"],
          []),
@@ -48,6 +51,10 @@ _CANDIDATES = {
          ["-c:v", "hevc_amf", "-quality", "quality", "-rc", "cqp",
           "-qp_i", "19", "-qp_p", "19", "-profile:v", "main10", "-pix_fmt", "p010le"],
          []),
+        ("VideoToolbox (Apple)",
+         ["-c:v", "hevc_videotoolbox", "-profile:v", "main10", "-pix_fmt", "p010le",
+          "-q:v", "70", "-tag:v", "hvc1"],
+         ["-hwaccel", "videotoolbox"]),
         ("CPU (libx265)",
          ["-c:v", "libx265", "-preset", "medium", "-profile:v", "main10",
           "-pix_fmt", "yuv420p10le", "-crf", "19"],
