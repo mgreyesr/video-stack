@@ -9,8 +9,8 @@
   "properties": {
     "schema_version": {
       "type": "string",
-      "const": "1.0",
-      "description": "Versión del contrato. Cambios incompatibles suben el mayor; campos opcionales nuevos suben el menor. Ver docs/SCHEMA.md."
+      "enum": ["1.0", "1.1"],
+      "description": "Versión del contrato. 1.1 agrega el backend 'mlx-whisper' (compatible con 1.0). Cambios incompatibles suben el mayor; campos opcionales nuevos suben el menor. Ver docs/SCHEMA.md."
     },
     "source": {
       "type": "object",
@@ -47,7 +47,7 @@
       "properties": {
         "backend": {
           "type": "string",
-          "enum": ["assemblyai", "faster-whisper"],
+          "enum": ["assemblyai", "faster-whisper", "mlx-whisper"],
           "description": "Backend que produjo el transcript original."
         },
         "model": {

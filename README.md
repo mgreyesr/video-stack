@@ -45,7 +45,7 @@ Requisitos de sistema: `ffmpeg`/`ffprobe`, Node 18+; en Windows: **Git Bash + jq
 
 ## El corazón: un solo transcript para todo
 
-Se transcribe **una vez** por proyecto — con faster-whisper local o AssemblyAI, da
+Se transcribe **una vez** por proyecto — con faster-whisper local, mlx-whisper en Mac con chip Apple, o AssemblyAI, da
 igual: ambos backends normalizan al esquema canónico versionado
 (`schema/transcript.schema.json`, segundos-float, nivel palabra, relativo a la fuente
 cruda). Ninguna skill sabe de qué backend vino. Detalles y política de versionado en
@@ -100,7 +100,7 @@ jamás se penaliza como incoherencia):
 .claude/skills/       skills fusionadas de L1/S1 + el flujo core (/instalar,
                       /actualizar, /empezar, /broll-ai, /subtitulos, /publicar, /ayuda)
 schema/               transcript.schema.json — el contrato (docs/SCHEMA.md)
-tools/                CLIs: transcribe (doble backend), setup, update (actualizar sin
+tools/                CLIs: transcribe (local o nube), setup, update (actualizar sin
                       perder lo tuyo), check_claude_login (sesión para el chat del
                       editor), project, normalizers/, engine de corte de L1 (cutlib,
                       render_cuts, verify_cut…), editor/ (cut-editor con transcript

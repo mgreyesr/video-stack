@@ -1,0 +1,34 @@
+{
+  "_nota": "Salida sintética de mlx_whisper.transcribe(word_timestamps=True) sobre el audio SOLO-VOZ (dos tramos concatenados) + el mapa de tramos del detector de voz. En la fuente cruda hay voz en 0.4-2.9 s y 4.0-6.5 s; el silencio 2.9-4.0 s se quitó antes de transcribir.",
+  "chunks": [
+    { "cat_start": 0.0, "src_start": 0.4, "dur": 2.5 },
+    { "cat_start": 2.5, "src_start": 4.0, "dur": 2.5 }
+  ],
+  "raw": {
+    "text": " Hola a todos. Hoy vamos a probar el motor nuevo. Gracias.",
+    "language": "es",
+    "segments": [
+      {
+        "start": 0.1, "end": 2.55, "text": " Hola a todos. Hoy vamos a probar",
+        "words": [
+          { "word": " Hola", "start": 0.1, "end": 0.4, "probability": 0.97 },
+          { "word": " a", "start": 0.4, "end": 0.5, "probability": 0.95 },
+          { "word": " todos.", "start": 0.5, "end": 1.0, "probability": 0.99 },
+          { "word": " Hoy", "start": 1.2, "end": 1.5, "probability": 0.98 },
+          { "word": " vamos", "start": 1.5, "end": 1.75, "probability": 0.96 },
+          { "word": " a", "start": 1.75, "end": 1.95, "probability": 0.9 },
+          { "word": " probar", "start": 1.95, "end": 2.55, "probability": 0.94 }
+        ]
+      },
+      {
+        "start": 2.45, "end": 4.9, "text": " el motor nuevo. Gracias.",
+        "words": [
+          { "word": " el", "start": 2.45, "end": 2.9, "probability": 0.88 },
+          { "word": " motor", "start": 2.9, "end": 3.4, "probability": 0.97 },
+          { "word": " nuevo.", "start": 3.4, "end": 3.9, "probability": 0.92 },
+          { "word": " Gracias.", "start": 4.6, "end": 4.9, "probability": 0.31 }
+        ]
+      }
+    ]
+  }
+}

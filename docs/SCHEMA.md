@@ -49,7 +49,10 @@ Campos:
 
 ## Política de versionado
 
-- `schema_version` usa `MAYOR.MENOR`, empieza en `"1.0"`.
+- `schema_version` usa `MAYOR.MENOR`, empezó en `"1.0"`. **Versión actual: `"1.1"`**
+  (2026-12-02): agrega el backend `"mlx-whisper"` (Mac con chip Apple, ver
+  `docs/DECISIONES.md`). Los consumidores aceptan 1.0 y 1.1 (`SUPPORTED_VERSIONS` en
+  `tools/normalizers/common.py`).
 - **MENOR** (`1.0 → 1.1`): agregar campos opcionales. Los consumidores existentes
   siguen funcionando sin cambios; los validadores aceptan ambos.
 - **MAYOR** (`1.x → 2.0`): cualquier cambio incompatible — renombrar/quitar campos,
@@ -66,7 +69,9 @@ Campos:
 ```
 AssemblyAI JSON (ms) ──▶ tools/normalizers/assemblyai_to_canonical.py ──┐
                                                                         ├─▶ canónico ─▶ rama longform (cuts.json, edited-transcript.json)
-faster-whisper       ──▶ tools/normalizers/fasterwhisper_to_canonical.py┘        └───▶ tools/normalizers/canonical_to_s1_dual.py ─▶ rama shorts (render Remotion)
+faster-whisper       ──▶ tools/normalizers/fasterwhisper_to_canonical.py┤        └───▶ tools/normalizers/canonical_to_s1_dual.py ─▶ rama shorts (render Remotion)
+mlx-whisper (Mac)    ──▶ tools/normalizers/mlxwhisper_to_canonical.py ──┘
+                         (+ ctc_align.py: bordes exactos; arranques.py: avisos en work/analysis/)
 ```
 
 Se transcribe **una sola vez** por proyecto; ambas ramas consumen el mismo canónico.

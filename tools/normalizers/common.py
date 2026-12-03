@@ -8,7 +8,8 @@ schema_version explícito.
 import json
 from pathlib import Path
 
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION = "1.1"            # la que escriben los normalizadores (siempre la más reciente)
+SUPPORTED_VERSIONS = ("1.0", "1.1")  # las que aceptan los consumidores (1.1 = 1.0 + backend mlx-whisper)
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 SCHEMA_PATH = REPO_ROOT / "schema" / "transcript.schema.json"
 
@@ -83,8 +84,8 @@ def validate_canonical(doc: dict) -> None:
 
 def require_version(doc: dict) -> None:
     v = doc.get("schema_version")
-    if v != SCHEMA_VERSION:
+    if v not in SUPPORTED_VERSIONS:
         raise SystemExit(
-            f"transcript schema_version={v!r} no soportada (esperaba {SCHEMA_VERSION!r}). "
+            f"transcript schema_version={v!r} no soportada (esperaba una de {SUPPORTED_VERSIONS}). "
             "Regenera el canónico con los normalizadores de esta versión del repo."
         )

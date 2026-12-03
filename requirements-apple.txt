@@ -1,0 +1,25 @@
+# video-stack — motor de transcripción OPCIONAL para Mac con chip Apple (M1/M2/M3/M4).
+# Transcribe con Whisper large-v3-turbo en el chip del Mac (mlx-whisper): en el
+# benchmark de docs/DECISIONES.md fue más rápido y preciso que `small` en CPU.
+# Solo macOS 14+ en arm64 (mlx no publica ruedas para macOS 13): con los marcadores,
+# en Windows/Linux/Intel este archivo no instala nada.
+# Pesa ~1 GB de librerías (incluye PyTorch) + 1.6 GB del modelo, que descarga
+# tools/setup.py SOLO con permiso (--mlx-download yes o la pregunta interactiva).
+#
+# Incluye la alineación exacta de bordes de palabra (transformers + un modelo wav2vec2
+# en español de 1.26 GB, que setup.py también descarga solo con permiso).
+#
+# Dos formas de instalarlo (tools/setup.py encuentra cualquiera de las dos):
+#   ./venv/bin/pip install -r requirements-apple.txt    # dentro del venv del repo
+#   uv tool install mlx-whisper==0.4.3 --with transformers==5.25.1   # aparte, con uv
+# Después: python tools/setup.py   (calibra turbo y lo deja como ruta recomendada)
+#
+# requirements.txt sigue siendo obligatorio: el detector de voz de faster-whisper se
+# usa antes de turbo. Verificadas juntas el 2026-12-02 (Python 3.12, macOS, M2 8 GB).
+mlx-whisper==0.4.3; sys_platform == "darwin" and platform_machine == "arm64"
+mlx==0.32.4; sys_platform == "darwin" and platform_machine == "arm64"
+mlx-metal==0.32.4; sys_platform == "darwin" and platform_machine == "arm64"
+torch==2.15.0; sys_platform == "darwin" and platform_machine == "arm64"
+numba==0.68.1; sys_platform == "darwin" and platform_machine == "arm64"
+tiktoken==0.14.0; sys_platform == "darwin" and platform_machine == "arm64"
+transformers==5.25.1; sys_platform == "darwin" and platform_machine == "arm64"

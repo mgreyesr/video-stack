@@ -18,6 +18,7 @@ por punto):
 |---|---|
 | Python 3.10+ | `python --version` |
 | venv con deps | existe `venv/` y `venv/Scripts/python -c "import faster_whisper"` sale bien |
+| Mac con chip Apple (opcional) | `uname -m` = `arm64` en macOS 14+: ¿hay un python con `mlx_whisper` (venv o `uv tool list`)? |
 | ffmpeg + ffprobe | `ffmpeg -version` |
 | Node 18+ | `node --version` |
 | jq (Windows/Git Bash) | `jq --version` |
@@ -35,6 +36,12 @@ video". Fin.
 - **venv + deps** (la receta vive en el encabezado de `requirements.txt`):
   `python -m venv venv` → `venv/Scripts/pip install -r requirements.txt`.
   Con GPU NVIDIA, ANTES: `pip install torch --index-url https://download.pytorch.org/whl/cu128`.
+- **Mac con chip Apple (opcional, recomendado)**: transcripción en el chip del Mac
+  (Whisper turbo + detector de voz + alineación de bordes; ver `docs/DECISIONES.md`).
+  Pesa ~1 GB de librerías: pregunta antes de instalar. Dos formas, cualquiera sirve:
+  `./venv/bin/pip install -r requirements-apple.txt` o
+  `uv tool install mlx-whisper==0.4.3 --with transformers==5.25.1`. Requiere macOS 14+.
+  `requirements.txt` sigue siendo obligatorio (su detector de voz se usa antes de turbo).
 - **Remotion**: `npm install` en `remotion/` y en `remotion-longform/`.
 - **ffmpeg / Node / jq ausentes**: proponer los comandos de winget
   (`winget install Gyan.FFmpeg`, `winget install OpenJS.NodeJS.LTS`,
@@ -58,7 +65,16 @@ Pregunta en el chat (no dejes que `setup.py` pregunte por stdin):
 1. ¿Cuántas horas de material grabas al mes? (aprox)
 2. ¿Necesitas trabajar sin internet?
 
+En Mac con chip Apple y `mlx-whisper` instalado, pregunta también (con el espacio libre
+a la vista; `setup.py` NUNCA descarga sin permiso):
+
+3. ¿Descargo el modelo turbo (~1.6 GB)? → `--mlx-download yes|no`
+4. ¿Descargo el modelo de alineación exacta de bordes (~1.3 GB)? → `--align-download yes|no`
+
+(Si ya están en la caché no se descargan ni se pregunta.)
+
 Luego corre **no-interactivo**: `python tools/setup.py --hours H --offline yes|no`
+(+ en Mac `--mlx-download …` y `--align-download …`)
 (deja que calibre — mide la velocidad REAL de su máquina, con o sin GPU; ese dato
 es el que hace obvia la decisión local vs nube). Presenta el resultado en dos
 líneas: backend elegido y por qué (velocidad calibrada o "$0.21 dólares por hora"
@@ -95,7 +111,8 @@ después que la variable existe (sin imprimir su valor).
 ## Etapa 5 — Cierre
 
 1. Smoke test: `ffmpeg -version` OK, import de `faster_whisper` OK (si backend
-   local), `.video-stack/config.json` presente, y
+   local; en Mac también lo usa el detector de voz), si `engine` es `mlx-whisper` el
+   `mlx_python` de la config importa `mlx_whisper`, `.video-stack/config.json` presente, y
    `python tools/check_claude_login.py` sale `[OK]` — si salió `[FALTA]`,
    resuélvelo aquí (Etapa 2) antes de despedirte: este es el ÚLTIMO momento
    natural para el login; después de `/instalar` ya nadie debería toparse con él.

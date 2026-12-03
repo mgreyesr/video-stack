@@ -154,3 +154,90 @@ portar como "crossfade". El repo fusionado conserva el mecanismo íntegro al cop
 Verificación empírica de la pasada única de loudness: el render de Remotion mide
 −20.3 LUFS (sin tocar) y el export −14.0 LUFS exactos — una sola normalización,
 en export, como dicta docs/QA.md.
+
+---
+
+## Transcripción en Mac con chip Apple: Whisper turbo (mlx-whisper) + detector de voz + alineación (2026-12-02)
+
+**Problema.** En Mac el backend local era `faster-whisper`, que solo corre en CPU (int8):
+`setup.py` calibraba únicamente `small` y su tabla descartaba `large-v3` (12 GB). En el
+primer proyecto (21 clips de iPhone, 5,6 min de voz en español de Ecuador) `small`
+confundió palabras ("perilla" por "pérdida", "sin pide" por "sí impide") y nadie
+detectó un arranque en falso al inicio de un clip ("yo pienso … yo pienso que").
+
+**Benchmark** (Mac mini M2, 8 GB; referencia = el texto corregido a mano de ese
+proyecto, que salió de corregir a `small`, así que la comparación favorece a `small`;
+bordes medidos contra el volumen, voz = cuadros a < 40 dB del pico del clip):
+
+| | small CPU | turbo tal cual | turbo + VAD | large-v3 8 bit + VAD | Parakeet v3 | **turbo + VAD + revisión + alineación** |
+|---|---|---|---|---|---|---|
+| Errores (de 688 palabras) | 11 | 19 | 10 | 8 | 84 | 12* |
+| s por minuto de audio | 14 | 9 | 9 | 41 | 5 | 24 |
+| Desfase al inicio de la voz | 0,18 s | 0,54 s | 0,18 s | 0,18 s | 0,19 s | **0,05 s** |
+| Pausas reales tapadas por una palabra (de 80) | 27 | 57 | 23 | 30 | 19 | **3** |
+| Palabras sobre silencio | 1 | 10 | 0 | 12 | 13 | 3 (reales, mal ubicadas) |
+| Memoria | ~1 GB | ~4 GB | ~4 GB | ~5,7 GB | ~5,5 GB | ~4 GB (Whisper) / ~2,5 GB (alineación) |
+
+\* Los 2 errores de más son el arranque en falso recuperado ("Yo pienso"), que sí está
+en el audio y no en la referencia.
+
+**Lo que se aprendió:**
+- **Turbo "tal cual" no sirve para editar:** inventa texto en silencios ("Gracias."),
+  borra tomas repetidas (dos de tres "según Sartre") y estira palabras sobre las pausas
+  (una de 16 s). La causa no es el modelo sino darle silencio a Whisper.
+- **El detector de voz (Silero, el mismo de faster-whisper) es lo que lo arregla:**
+  Whisper recibe solo los tramos con voz y los tiempos se devuelven a la fuente; una
+  palabra nunca cruza un silencio quitado. `condition_on_previous_text=False` y
+  `hallucination_silence_threshold`, solos, no cambiaron nada.
+- **`large-v3` completo no cabe en un Mac de 8 GB** (llenó la memoria y el disco por
+  swap antes de terminar el primer clip). El de 8 bits escribe un poco mejor pero es
+  4x más lento y ubica peor las palabras. **Parakeet v3** (MLX) es el más rápido pero
+  cambia al inglés sin aviso en un clip y no permite fijar el idioma.
+- **Los tiempos de palabra de Whisper son aproximados** (salen de su atención interna).
+  La alineación forzada con un modelo wav2vec2 en español (CTC, el enfoque de whisperX,
+  handoff punto 7) bajó las pausas tapadas de 23 a 3 sin cambiar una sola palabra.
+- **Whisper funde las repeticiones** cuando ve las dos tomas juntas. Transcribir cada
+  tramo por separado las recupera pero empeora el resto (pierde contexto, 3x más lento).
+  El híbrido: texto principal con contexto + revisión AISLADA solo de los tramos cortos
+  (≤ 2,5 s) seguidos de otro; si el corto es el inicio del siguiente y el principal no
+  lo muestra, se insertan las palabras que faltaban. En video-1 recuperó el único caso
+  real y no tocó ningún otro clip.
+
+**Decisión:**
+1. Motor local nuevo `mlx-whisper` (solo Apple Silicon, macOS 14+), elegido por
+   `engine` en `.video-stack/config.json`. Sin `engine` = `faster-whisper`, igual que
+   antes: **Windows, Linux y NVIDIA no cambian.**
+2. Dependencias en `requirements-apple.txt` (opcional, fijado, con marcadores de
+   plataforma), no en `requirements.txt`: pesan ~1 GB (traen PyTorch) y pueden vivir en
+   el venv o como herramienta de uv (`uv tool install mlx-whisper==0.4.3 --with
+   transformers==5.25.1`). `setup.py` encuentra cualquiera de las dos.
+3. Pipeline (`tools/transcribe.py`): detector de voz → turbo sobre el audio solo-voz (el
+   modelo se carga UNA vez para todos los clips) → red de seguridad (se borra una
+   palabra solo si casi no hay voz bajo ella Y su confianza es < 0,5) → revisión de
+   tramos cortos (`false_starts`: `all` por defecto, `start` o `off`) → alineación de
+   bordes en el chip gráfico (`align`, activa si el modelo está descargado) → canónico.
+   El normalizador es `tools/normalizers/mlxwhisper_to_canonical.py`; la alineación,
+   `tools/normalizers/ctc_align.py` (solo numpy, testeada sin torch).
+4. `setup.py` en Apple Silicon calibra turbo y lo deja como ruta recomendada (en el M2:
+   ~6 min por hora de material solo Whisper, contra ~13 de `small`). **Nunca descarga un
+   modelo sin permiso** (`--mlx-download yes`, `--align-download yes` o la pregunta
+   interactiva). Del modelo de alineación baja solo los 1,26 GB necesarios (el repo trae
+   otros 2,4 GB que no se usan).
+5. **Esquema canónico 1.1**: agrega `"mlx-whisper"` a `asr.backend`. Compatible con 1.0
+   (los consumidores aceptan ambas; los normalizadores escriben 1.1). Ver `docs/SCHEMA.md`.
+6. **Aviso de arranques en falso para todos los backends**
+   (`tools/normalizers/arranques.py`): si la frase antes de una pausa ≥ 0,4 s se repite
+   al empezar la siguiente, se imprime y se guarda en
+   `work/analysis/avisos-arranques.json`. No va en `work/transcripts/` porque
+   `format_transcript.py` lee todo `.json` de esa carpeta como transcript. No modifica
+   el transcript ni ninguna skill (la decisión de cortar sigue siendo de `/clean-cut`).
+
+**Costo de tiempo** (video-1, 5,6 min): solo Whisper ~1 min; con la revisión de todos
+los tramos cortos (+~55 s) y la alineación (+~20 s), ~2 min 17 s, parecido a lo que
+tardaba `small` por clip (2 min 11 s) pero con mejor texto, bordes y arranques en falso.
+Con 8 GB la memoria es justa: cerrar otras apps acelera la corrida.
+
+**Pendiente / no hecho:** la alineación no corre en Windows/NVIDIA (necesitaría torch
+en el venv; evaluar aparte). La idea del handoff de un modelo más chico para los loops
+de `verify_cut.py` sigue abierta. Todo se validó con un solo video: confirmar con el
+siguiente.
